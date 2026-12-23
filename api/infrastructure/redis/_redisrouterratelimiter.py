@@ -44,6 +44,10 @@ class RedisRouterRateLimiter(RouterRateLimiter):
                 continue
 
             window = await self._get_window_stats(user_id=user_id, router_id=router_policy.router_id, type=limit_type, value=value)
+            if window is None:
+                window_state.remaining = value
+                continue
+
             window_state.remaining = window.remaining
             window_state.reset = window.reset_time
 

@@ -18,11 +18,11 @@ def mock_audio_file() -> SpooledTemporaryFile:
     return file
 
 
-def _original_request(**overrides) -> ProviderRequest:
+def _original_request(language: str | None = "en", **overrides) -> ProviderRequest:
     form = CreateAudioTranscriptionsForm(
         file=CreateAudioTranscriptionsFile(name="speech.mp3", file=mock_audio_file(), content_type="audio/mpeg", size=11),
         model="audio-router",
-        language="en",
+        language=language,
         prompt="",
         response_format=AudioTranscriptionsResponseFormat.JSON,
         temperature=0.0,
@@ -51,6 +51,39 @@ class TestAudioTranscriptionsAdapter:
         assert original_request.payload.model == "audio-router"
         assert result.files == {"file": ("speech.mp3", original_request.payload.file.file, "audio/mpeg")}
         assert result.body == {}
+
+    def test_should_forward_the_iso_code_when_the_language_is_given_by_name(self):
+        # Arrange
+        provider = ProviderFactory(type=ProviderType.VLLM, url="https://vllm.test", model_name="whisper-1")
+        adapter = AudioTranscriptionsAdapter(provider=provider)
+
+        # Act
+        result = adapter.to_http_request(request=_original_request(language="french"))
+
+        # Assert
+        assert result.form["language"] == "fr"
+
+    def test_should_forward_the_language_unchanged_when_it_is_an_iso_code(self):
+        # Arrange
+        provider = ProviderFactory(type=ProviderType.VLLM, url="https://vllm.test", model_name="whisper-1")
+        adapter = AudioTranscriptionsAdapter(provider=provider)
+
+        # Act
+        result = adapter.to_http_request(request=_original_request(language="fr"))
+
+        # Assert
+        assert result.form["language"] == "fr"
+
+    def test_should_not_forward_a_language_when_none_is_given(self):
+        # Arrange
+        provider = ProviderFactory(type=ProviderType.VLLM, url="https://vllm.test", model_name="whisper-1")
+        adapter = AudioTranscriptionsAdapter(provider=provider)
+
+        # Act
+        result = adapter.to_http_request(request=_original_request(language=None))
+
+        # Assert
+        assert "language" not in result.form
 
     def test_should_set_response_model_from_original_form(self):
         # Arrange

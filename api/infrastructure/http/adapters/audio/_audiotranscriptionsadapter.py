@@ -25,6 +25,8 @@ class AudioTranscriptionsAdapter(HttpProviderAdapter):
             files={"file": (request.payload.file.name, request.payload.file.file, request.payload.file.content_type)},
         )
         http_request.form["model"] = self.provider.model_name
+        if request.payload.language is not None:
+            http_request.form["language"] = request.payload.language_code
 
         return http_request
 

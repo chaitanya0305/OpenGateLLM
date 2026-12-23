@@ -179,6 +179,10 @@ class CreateAudioTranscriptionsForm(ForwardablePayload):
     response_format: AudioTranscriptionsResponseFormat
     temperature: float
 
+    @property
+    def language_code(self) -> str | None:
+        return _SUPPORTED_LANGUAGES.get(self.language, self.language)
+
     def get_prompts(self) -> list[str]:
         return [self.prompt]
 
